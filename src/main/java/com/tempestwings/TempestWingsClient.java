@@ -127,7 +127,6 @@ public class TempestWingsClient implements ClientModInitializer {
             }
             WingParticles.tick(client);
             TempestParticles.tick(client);
-            MotionBlurHud.tick(client);
             HudOverlay.tick(client);
             CinematicCamera.tick(client);
             VisualFx.tick(client);
@@ -136,8 +135,6 @@ public class TempestWingsClient implements ClientModInitializer {
             PlayStats.tick();
         });
 
-        // the motion-blur streaks are drawn as the last HUD layer
-        HudElementRegistry.addLast(Identifier.of(MOD_ID, "motion_blur"), (context, tickCounter) -> MotionBlurHud.render(context));
         WorldRenderEvents.END_MAIN.register(TempestParticles::render);
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "info_boxes"), (context, tickCounter) -> HudOverlay.render(context));
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (context, tickCounter) -> {

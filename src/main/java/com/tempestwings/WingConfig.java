@@ -47,6 +47,8 @@ public final class WingConfig {
     public static boolean motionBlur = true;
     /** 0..1 */
     public static float blurStrength = 0.4f;
+    /** 0 low, 1 medium, 2 high: number of samples, see MotionBlur. */
+    public static int blurQuality = 1;
     /** How many texture pixels (1/16 block) the on-screen fire is moved down. 0 = vanilla. */
     public static int fireLowerPx = 0;
     /** Size of the on-screen fire in percent. */
@@ -209,6 +211,7 @@ public final class WingConfig {
 
         motionBlur = bool(p, "motionBlur", true);
         blurStrength = flt(p, "blurStrength", 0.4f, 0f, 1f);
+        blurQuality = num(p, "blurQuality", 1, 0, 2);
         fireLowerPx = num(p, "fireLowerPx", 0, 0, 16);
         fireSizePct = num(p, "fireSizePct", 100, 40, 100);
         shieldPct = num(p, "shieldPct", 100, 50, 150);
@@ -291,6 +294,7 @@ public final class WingConfig {
         style = WingStyle.VOID;
         motionBlur = true;
         blurStrength = 0.4f;
+        blurQuality = 1;
         fireLowerPx = 0;
         fireSizePct = 100;
         shieldPct = 100;
@@ -395,6 +399,7 @@ public final class WingConfig {
         p.setProperty("glow", Float.toString(glow));
         p.setProperty("motionBlur", Boolean.toString(motionBlur));
         p.setProperty("blurStrength", Float.toString(blurStrength));
+        p.setProperty("blurQuality", Integer.toString(blurQuality));
         p.setProperty("fireLowerPx", Integer.toString(fireLowerPx));
         p.setProperty("fireSizePct", Integer.toString(fireSizePct));
         p.setProperty("shieldPct", Integer.toString(shieldPct));

@@ -518,8 +518,12 @@ public class WingsScreen extends Screen {
         List<Row> vis = new ArrayList<>();
         vis.add(new Header("Motion blur"));
         vis.add(new Toggle("Motion blur", () -> WingConfig.motionBlur, v -> WingConfig.motionBlur = v));
-        vis.add(new Slider("Blur strength", 0f, 1f, 0.05f, () -> WingConfig.blurStrength,
+        vis.add(new Slider("Blur intensity", 0f, 1f, 0.05f, () -> WingConfig.blurStrength,
                 v -> WingConfig.blurStrength = v, WingsScreen::pct));
+        vis.add(new Choice("Blur quality", () -> List.of(MotionBlur.QUALITY), () -> WingConfig.blurQuality,
+                i -> WingConfig.blurQuality = i));
+        vis.add(new Action("Performance preset", "Apply", MotionBlur::performancePreset));
+        vis.add(new Note("Blurs the world when the camera turns or you move very fast. Hand, HUD and menus stay sharp."));
         vis.add(new Header("Fire"));
         vis.add(new Slider("Fire lowered", 0f, 16f, 1f, () -> WingConfig.fireLowerPx,
                 v -> WingConfig.fireLowerPx = Math.round(v), v -> Math.round(v) + " px"));

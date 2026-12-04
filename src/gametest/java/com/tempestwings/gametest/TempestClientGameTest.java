@@ -3,6 +3,7 @@ package com.tempestwings.gametest;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.tempestwings.MotionBlur;
 import com.tempestwings.PracticeBot;
 import com.tempestwings.TempestParticles;
 import com.tempestwings.TempestWingsClient;
@@ -51,6 +52,34 @@ public class TempestClientGameTest implements FabricClientGameTest {
             context.waitTicks(6);
             check(context.computeOnClient(mc -> TempestParticles.count()) > 20, "Tempest particles were not spawned");
             context.takeScreenshot("04-particles");
+
+            // motion blur: same view sharp, then as if the camera had turned 4 degrees that frame
+            context.runOnClient(mc -> {
+                mc.options.setPerspective(Perspective.FIRST_PERSON);
+                WingConfig.driftFx = false;
+                WingConfig.motionBlur = false;
+            });
+            world.getServer().runCommand("fill -6 -60 6 -2 -57 6 red_wool");
+            world.getServer().runCommand("fill 2 -60 6 6 -57 6 white_wool");
+            world.getServer().runCommand("tp @a 0.5 -60 0.5 0 0");
+            context.waitTicks(30);
+            context.takeScreenshot("08-blur-off");
+            int before = context.computeOnClient(mc -> MotionBlur.passes());
+            context.runOnClient(mc -> {
+                WingConfig.motionBlur = true;
+                WingConfig.blurStrength = 1f;
+                WingConfig.blurQuality = 2;
+                MotionBlur.testTurn = 4f;
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("09-blur-on");
+            check(context.computeOnClient(mc -> MotionBlur.passes()) > before, "motion blur pass never ran");
+            context.runOnClient(mc -> {
+                MotionBlur.testTurn = 0f;
+                WingConfig.blurStrength = 0.4f;
+                WingConfig.blurQuality = 1;
+            });
+            world.getServer().runCommand("fill -6 -60 6 6 -57 6 air");
 
             // practice bot on Peaceful: spawn, no duplicates, follow around a wall, remove
             world.getServer().runCommand("difficulty peaceful");
