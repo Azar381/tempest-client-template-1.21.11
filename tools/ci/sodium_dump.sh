@@ -6,9 +6,9 @@ url=$(curl -sS --fail -A tempest-ci "https://api.modrinth.com/v2/project/sodium-
 curl -sS --fail -A tempest-ci -o "$d/se.jar" "$url"
 echo "@@LIST"; unzip -l "$d/se.jar" | awk '{print $4}' | grep -Ei 'particle|options|\.json$|\.jar$'
 echo "@@MIXINS"; for f in $(unzip -l "$d/se.jar" | awk '{print $4}' | grep -E 'mixins.*\.json$'); do echo "--- $f"; unzip -p "$d/se.jar" "$f"; echo; done
-for c in $(unzip -l "$d/se.jar" | awk '{print $4}' | grep -Ei '(particle|GameOptions).*\.class$' | grep -vi 'screen' | head -12); do
+for c in $(unzip -l "$d/se.jar" | awk '{print $4}' | grep -E 'mixin/particle/.*\.class$|SodiumExtraClientMod\.class$'); do
   n=${c%.class}
   echo "@@CLASS $n"
-  javap -p -c -cp "$d/se.jar" "${n//\//.}" | grep -E '^(public|final|abstract|class)|^  [a-zA-Z].*[;)]$|invoke|getfield|getstatic' | head -50
+  javap -p -v -cp "$d/se.jar" "${n//\//.}" | grep -E '^(public|final|abstract|class)|^  [a-zA-Z].*[;)]$|invoke|getfield|value=|method=|target=' | grep -vE '^\s*#[0-9]' | head -60
 done
 true

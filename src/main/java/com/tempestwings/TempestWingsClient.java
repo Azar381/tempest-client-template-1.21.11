@@ -77,6 +77,7 @@ public class TempestWingsClient implements ClientModInitializer {
                 new KeyBinding("key.tempestwings.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, category));
 
         PlayStats.load();
+        PracticeBot.register();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> PlayStats.save());
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient()) {

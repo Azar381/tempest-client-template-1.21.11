@@ -48,7 +48,7 @@ public class WingsScreen extends Screen {
 
     // ---------------------------------------------------------------- pages
     private enum Page {
-        HOME("Home"), WINGS("Wings"), EFFECTS("Effects"), CAMERA("Camera"), COMBAT("Combat"), MOVEMENT("Movement"),
+        HOME("Home"), WINGS("Wings"), EFFECTS("Effects"), CAMERA("Camera"), COMBAT("Combat"), PRACTICE("Practice"), MOVEMENT("Movement"),
         VISUALS("Visuals"), PLAYER("Player"), WORLD("World"), HUD("HUD"), RESOURCES("Style Library"),
         KEYBINDS("Keybinds"), INTERFACE("Interface");
 
@@ -64,7 +64,8 @@ public class WingsScreen extends Screen {
                 case WINGS -> "Style, size and flap speed";
                 case EFFECTS -> "Glow, particles and behaviour";
                 case CAMERA -> "Orbit, low-angle shot and cinematic sequence";
-                case COMBAT -> "Hit and kill effects, practice bot";
+                case COMBAT -> "Hit and kill effects";
+                case PRACTICE -> "Movement practice bot";
                 case MOVEMENT -> "Jump circles and drift";
                 case VISUALS -> "Blur, fire and held items";
                 case PLAYER -> "Zoom and custom crosshair";
@@ -81,6 +82,7 @@ public class WingsScreen extends Screen {
                 case HOME -> new String[]{"...#...", "..###..", ".#####.", "#######", ".#...#.", ".#.#.#.", ".#####."};
                 case HUD -> new String[]{"##...##", "#.....#", ".......", "...#...", ".......", "#.....#", "##...##"};
                 case COMBAT -> new String[]{"#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#"};
+                case PRACTICE -> new String[]{"..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.."};
                 case CAMERA -> new String[]{"..###..", ".#####.", "#######", "#.###.#", "#.###.#", "#######", "......."};
                 case WINGS -> new String[]{"#.....#", "##...##", "###.###", ".#####.", "..###..", "...#...", "......."};
                 case EFFECTS -> new String[]{"...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "...#..."};
@@ -259,6 +261,7 @@ public class WingsScreen extends Screen {
     private final Map<Page, List<Row>> pages = new EnumMap<>(Page.class);
     private Page page = Page.HOME;
     private int slot;
+    private int botPreset;
     private float anim = 0f;
     private float scroll = 0f;
     private int px;
@@ -326,7 +329,7 @@ public class WingsScreen extends Screen {
         home.add(new Header("Quick actions"));
         home.add(new Toggle("Wings out", () -> WingConfig.wingsActive,
                 v -> TempestWingsClient.setWings(MinecraftClient.getInstance(), v)));
-        home.add(new Action("Practice bot", "Summon bot", () -> PvpBot.summon(MinecraftClient.getInstance())));
+        home.add(new Action("Practice bot", "Summon bot", () -> PracticeBot.summon(MinecraftClient.getInstance())));
         home.add(new Action("Wings", "Play reveal", () -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (!WingConfig.wingsActive) {
@@ -402,14 +405,27 @@ public class WingsScreen extends Screen {
                 v -> WingConfig.killAmount = Math.round(v), v -> Integer.toString(Math.round(v))));
         combat.add(new Note("Hit effect plays when you swing at a mob or player. Kill effect plays when that target dies within 2 s."));
         combat.add(new Note("Color only applies to the Dust style. Particles are drawn on your client only."));
-        combat.add(new Header("Practice bot"));
-        combat.add(new Choice("Difficulty", () -> BotCommand.LEVELS, () -> PvpBot.level, i -> PvpBot.level = i));
-        combat.add(new Choice("Weapon", () -> BotCommand.KITS, () -> PvpBot.kit, i -> PvpBot.kit = i));
-        combat.add(new Action("Bot", "Summon bot", () -> PvpBot.summon(MinecraftClient.getInstance())));
-        combat.add(new Action("Clean up", "Remove bots", () -> PvpBot.remove(MinecraftClient.getInstance())));
-        combat.add(new Note("A sparring zombie in armour. Singleplayer worlds with cheats on only."));
-        combat.add(new Note("Hacker = fastest, tankiest and longest reach of sight. It never touches other players."));
         pages.put(Page.COMBAT, combat);
+
+        List<Row> bot = new ArrayList<>();
+        bot.add(new Header("Practice bot"));
+        bot.add(new Action("Bot", "Summon / recall", () -> PracticeBot.summon(MinecraftClient.getInstance())));
+        bot.add(new Action("Remove", "Remove bot", () -> PracticeBot.remove(MinecraftClient.getInstance())));
+        bot.add(new Info("Status", () -> PracticeBot.active() ? "Spawned" : "Not spawned"));
+        bot.add(new Header("Behaviour"));
+        bot.add(new Choice("Preset", () -> PracticeBot.PRESETS, () -> botPreset, i -> {
+            botPreset = i;
+            PracticeBot.applyPreset(i);
+        }));
+        bot.add(new Choice("Movement", () -> PracticeBot.MODES, () -> WingConfig.botMode, i -> WingConfig.botMode = i));
+        bot.add(new Slider("Movement speed", 25f, 200f, 5f, () -> WingConfig.botSpeedPct,
+                v -> WingConfig.botSpeedPct = Math.round(v), v -> Math.round(v) + "%"));
+        bot.add(new Toggle("Random jumps", () -> WingConfig.botRandomJumps, v -> WingConfig.botRandomJumps = v));
+        bot.add(new Header("Setup"));
+        bot.add(new Choice("Gear", () -> PracticeBot.KITS, () -> WingConfig.botKit, i -> WingConfig.botKit = i));
+        bot.add(new Toggle("Respawn if defeated", () -> WingConfig.botRespawn, v -> WingConfig.botRespawn = v));
+        bot.add(new Note("Your own singleplayer world only, any difficulty. It does not attack. Gear applies on summon."));
+        pages.put(Page.PRACTICE, bot);
 
         List<Row> move = new ArrayList<>();
         move.add(new Header("Jump circle"));

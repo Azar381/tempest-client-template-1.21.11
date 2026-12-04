@@ -3,7 +3,7 @@
   "id": "tempestwings",
   "version": "${version}",
   "name": "TEMPEST CLIENT",
-  "description": "Client customization and PvP practice: animated wings, a dashboard menu with modules, HUD boxes with a drag editor, settings profiles, a Style Library of texture packs, and a singleplayer sparring bot. Right Ctrl opens the menu; R summons the wings.",
+  "description": "Client customization and PvP practice: animated wings, a dashboard menu with modules, HUD boxes with a drag editor, settings profiles, a Style Library of texture packs, and a singleplayer movement practice bot. Right Ctrl opens the menu; R summons the wings.",
   "authors": [],
   "license": "MIT",
   "environment": "client",

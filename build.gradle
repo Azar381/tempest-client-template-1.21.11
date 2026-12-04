@@ -24,10 +24,12 @@ dependencies {
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Compatibility testing only (CI passes these); never a dependency of the released JAR.
+	// In-game testing of the built JAR only; never a dependency of the released JAR.
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// CI passes these to run the same tests next to Sodium + Sodium Extra.
 	if (project.hasProperty("sodiumVersion")) {
-		modLocalRuntime "maven.modrinth:sodium:${project.sodiumVersion}"
-		modLocalRuntime "maven.modrinth:sodium-extra:${project.sodiumExtraVersion}"
+		productionRuntimeMods "maven.modrinth:sodium:${project.sodiumVersion}"
+		productionRuntimeMods "maven.modrinth:sodium-extra:${project.sodiumExtraVersion}"
 	}
 }
 
@@ -38,6 +40,30 @@ fabricApi {
 		enableGameTests = false
 		enableClientGameTests = true
 		eula = true
+	}
+}
+
+// The game tests as their own mod jar (intermediary names), so they run next to the real release JAR.
+tasks.register("gametestJar", Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = "gametest-dev"
+	destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+
+tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = tasks.named("gametestJar").flatMap { it.archiveFile }
+	classpath.from sourceSets.gametest.compileClasspath
+	archiveClassifier = "gametest"
+	destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+
+tasks.register("productionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from tasks.named("remapGametestJar")
+	jvmArgs.add("-Dfabric.client.gametest")
+	runDir = layout.buildDirectory.dir("run/productionClientGameTest")
+	doFirst {
+		delete runDir
+		runDir.get().asFile.mkdirs()
 	}
 }
 

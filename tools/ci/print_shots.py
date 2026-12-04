@@ -3,7 +3,7 @@ import base64, io
 from pathlib import Path
 from PIL import Image
 
-for png in sorted(Path("build/run/clientGameTest/screenshots").glob("*.png")):
+for png in sorted(Path("build/run/productionClientGameTest/screenshots").glob("*.png")):
     buf = io.BytesIO()
     Image.open(png).convert("RGB").save(buf, "JPEG", quality=72)
     data = base64.b64encode(buf.getvalue()).decode()

@@ -77,7 +77,7 @@ jobs:
         run: |
           set -o pipefail
           chmod +x ./gradlew
-          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest $TEST_ARGS --stacktrace 2>&1 | tee gametest.log
+          ./gradlew --no-daemon productionClientGameTest $TEST_ARGS --stacktrace 2>&1 | tee gametest.log
       - name: Print screenshots
         if: always()
         run: |
@@ -89,5 +89,5 @@ jobs:
           name: gametest-${{ matrix.mods }}
           path: |
             gametest.log
-            build/run/clientGameTest/screenshots/**
-            build/run/clientGameTest/logs/latest.log
+            build/run/productionClientGameTest/screenshots/**
+            build/run/productionClientGameTest/logs/latest.log

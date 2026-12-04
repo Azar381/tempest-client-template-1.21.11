@@ -94,6 +94,13 @@ public final class WingConfig {
     public static int driftColor = 2;
     public static int driftAmount = 3;
 
+    // ---- practice bot, see PracticeBot ----
+    public static int botMode = 0;
+    public static int botSpeedPct = 100;
+    public static boolean botRandomJumps = false;
+    public static int botKit = 0;
+    public static boolean botRespawn = true;
+
     // ---- player: zoom and crosshair ----
     public static boolean zoomOn = true;
     /** 0 hold the key, 1 press to toggle. */
@@ -237,6 +244,11 @@ public final class WingConfig {
         driftFx = bool(p, "driftFx", false);
         driftColor = num(p, "driftColor", 2, 0, 6);
         driftAmount = num(p, "driftAmount", 3, 1, 8);
+        botMode = num(p, "botMode", 0, 0, 4);
+        botSpeedPct = num(p, "botSpeedPct", 100, 25, 200);
+        botRandomJumps = bool(p, "botRandomJumps", false);
+        botKit = num(p, "botKit", 0, 0, 3);
+        botRespawn = bool(p, "botRespawn", true);
         zoomOn = bool(p, "zoomOn", true);
         zoomMode = num(p, "zoomMode", 0, 0, 1);
         zoomFactor = flt(p, "zoomFactor", 4f, 1.5f, 10f);
@@ -311,6 +323,11 @@ public final class WingConfig {
         driftFx = false;
         driftColor = 2;
         driftAmount = 3;
+        botMode = 0;
+        botSpeedPct = 100;
+        botRandomJumps = false;
+        botKit = 0;
+        botRespawn = true;
         zoomOn = true;
         zoomMode = 0;
         zoomFactor = 4f;
@@ -410,6 +427,11 @@ public final class WingConfig {
         p.setProperty("driftFx", Boolean.toString(driftFx));
         p.setProperty("driftColor", Integer.toString(driftColor));
         p.setProperty("driftAmount", Integer.toString(driftAmount));
+        p.setProperty("botMode", Integer.toString(botMode));
+        p.setProperty("botSpeedPct", Integer.toString(botSpeedPct));
+        p.setProperty("botRandomJumps", Boolean.toString(botRandomJumps));
+        p.setProperty("botKit", Integer.toString(botKit));
+        p.setProperty("botRespawn", Boolean.toString(botRespawn));
         p.setProperty("zoomOn", Boolean.toString(zoomOn));
         p.setProperty("zoomMode", Integer.toString(zoomMode));
         p.setProperty("zoomFactor", Float.toString(zoomFactor));
