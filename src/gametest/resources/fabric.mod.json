@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "tempestwings-gametest",
+  "version": "1.0.0",
+  "name": "Tempest Client game tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["com.tempestwings.gametest.TempestClientGameTest"]
+  }
+}

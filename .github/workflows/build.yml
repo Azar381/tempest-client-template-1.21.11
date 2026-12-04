@@ -2,7 +2,7 @@ name: Build TEMPEST CLIENT
 
 on:
   push:
-    branches: [main, 'test/**']
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -10,61 +10,78 @@ permissions:
 
 jobs:
   build:
-    name: Build TEMPEST CLIENT
+    name: Build JAR
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/wrapper-validation@v6
       - name: Build
         shell: bash
         run: |
+          set -o pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon clean build --stacktrace
-
-      - name: Verify jar
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path, PurePosixPath
-          from zipfile import ZipFile
-          jars = [j for j in Path('build/libs').glob('tempest-client-*.jar') if not j.name.endswith(('-sources.jar', '-dev.jar'))]
-          if len(jars) != 1:
-              raise SystemExit(f'ERROR: expected one tempest-client jar, found {[j.name for j in jars]}')
-          jar = jars[0]
-          with ZipFile(jar) as archive:
-              names = archive.namelist()
-          packs = {PurePosixPath(n).parts[1] for n in names if n.startswith('resourcepacks/') and len(PurePosixPath(n).parts) > 2}
-          if len(packs) != 27:
-              raise SystemExit(f'ERROR: expected 27 built-in packs, found {len(packs)}')
-          required = ['WingConfig', 'WingAnimator', 'WingsScreen', 'HudOverlay', 'HudEditScreen', 'CameraPath',
-                      'CinematicCamera', 'PvpBot', 'BotCommand', 'mixin/CameraMixin', 'mixin/ElytraFeatureRendererMixin',
-                      'VisualFx', 'Zoom', 'CrosshairHud', 'WorldFx', 'PlayStats', 'Modules', 'mixin/GameRendererMixin', 'mixin/WorldMixin']
-          missing = [c for c in required if f'com/tempestwings/{c}.class' not in names]
-          if missing:
-              raise SystemExit(f'ERROR: classes missing from jar: {missing}')
-          for f in ('fabric.mod.json', 'tempestwings.mixins.json'):
-              if f not in names:
-                  raise SystemExit(f'ERROR: {f} missing from jar')
-          print(f'OK: {jar.name}, {jar.stat().st_size:,} bytes, {len(packs)} packs, {len(required)} classes')
-          PY
-
-      - name: Upload jar
-        uses: actions/upload-artifact@v7
+          ./gradlew --no-daemon build --stacktrace 2>&1 | tee build.log
+      - name: Verify JAR
+        run: python3 tools/ci/verify_jar.py
+      - name: API dump (temporary development aid)
+        if: always()
+        run: bash tools/ci/apidump.sh
+      - uses: actions/upload-artifact@v7
         with:
           name: tempest-client-jar
           path: |
             build/libs/tempest-client-*.jar
             !build/libs/tempest-client-*-sources.jar
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+
+  gametest:
+    name: In-game test (${{ matrix.mods }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mods: [fabric-only, sodium-extra]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install virtual display
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+      - name: Resolve Sodium versions
+        if: matrix.mods == 'sodium-extra'
+        run: bash tools/ci/sodium_versions.sh
+      - name: Run client game test
+        shell: bash
+        run: |
+          set -o pipefail
+          chmod +x ./gradlew
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest $TEST_ARGS --stacktrace 2>&1 | tee gametest.log
+      - name: Print screenshots
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python3 tools/ci/print_shots.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gametest-${{ matrix.mods }}
+          path: |
+            gametest.log
+            build/run/clientGameTest/screenshots/**
+            build/run/clientGameTest/logs/latest.log

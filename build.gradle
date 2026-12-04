@@ -12,6 +12,10 @@ base {
 
 repositories {
 	// Fabric API and Minecraft libraries come from the default Fabric/Mojang repositories
+	exclusiveContent {
+		forRepository { maven { url = "https://api.modrinth.com/maven" } }
+		filter { includeGroup "maven.modrinth" }
+	}
 }
 
 dependencies {
@@ -19,6 +23,22 @@ dependencies {
 	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Compatibility testing only (CI passes these); never a dependency of the released JAR.
+	if (project.hasProperty("sodiumVersion")) {
+		modLocalRuntime "maven.modrinth:sodium:${project.sodiumVersion}"
+		modLocalRuntime "maven.modrinth:sodium-extra:${project.sodiumExtraVersion}"
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "tempestwings-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
 }
 
 processResources {
