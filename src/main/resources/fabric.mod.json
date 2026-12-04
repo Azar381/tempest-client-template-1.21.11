@@ -1,31 +1,27 @@
-
 {
   "schemaVersion": 1,
-  "id": "tempest-client",
+  "id": "tempestwings",
   "version": "${version}",
-  "name": "Tempest Client",
-  "description": "A sleek visual and practice client for Minecraft.",
-  "authors": [
-    "Azar"
-  ],
-  "license": "All-Rights-Reserved",
-  "icon": "assets/tempest-client/icon.png",
+  "name": "TEMPEST CLIENT",
+  "description": "Client customization and PvP practice: animated wings, a dashboard menu with modules, HUD boxes with a drag editor, settings profiles, a Style Library of texture packs, and a singleplayer sparring bot. Right Ctrl opens the menu; R summons the wings.",
+  "authors": [],
+  "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "main": [
-        "tempestclient.TempestClient"
-    ],
     "client": [
-        "tempestclient.TempestClientClient"
+      "com.tempestwings.TempestWingsClient"
     ]
-},
-  "mixins": [
-    "tempest-client.mixins.json"
-  ],
+  },
   "depends": {
-    "fabricloader": ">=0.20.1",
+    "fabricloader": ">=0.18.1",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "mixins": [
+    {
+      "config": "tempestwings.mixins.json",
+      "environment": "client"
+    }
+  ]
 }
