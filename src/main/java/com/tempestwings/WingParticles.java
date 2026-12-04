@@ -21,7 +21,7 @@ public final class WingParticles {
     public static void tick(MinecraftClient client) {
         ClientWorld world = client.world;
         ClientPlayerEntity me = client.player;
-        if (world == null || me == null || !WingConfig.enabled) {
+        if (world == null || me == null || !WingConfig.anyWings()) {
             return;
         }
         WingStyle style = WingConfig.style;

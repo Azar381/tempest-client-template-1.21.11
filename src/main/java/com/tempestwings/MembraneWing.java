@@ -89,6 +89,7 @@ public final class MembraneWing implements WingModel {
     private static final class Ctx {
         float s, g, open, over, size, amp, phase, billow, bone, dih;
         float a1, a2;
+        boolean solid;
         float eu, ev, wu, wv, bu, bv;
         float[][] fu, fv;
         float[] fang;
@@ -244,6 +245,17 @@ public final class MembraneWing implements WingModel {
     /** A bone segment: a flat ribbon in the wing plane crossed with one standing in z, so it reads as round. */
     private void ribbon(Ctx c, float u0, float v0, float u1, float v1, float r0, float r1, float d0, float d1,
                         int side, WingGeometry.QuadSink sink, float[] p, float[] uv) {
+        if (c.solid) {
+            // a round bar with a joint at its start instead of the two flat ribbons
+            c.fr.put(u0, v0, BONE_Z, p, 0);
+            c.fr.put(u1, v1, BONE_Z, p, 3);
+            float ax = p[0], ay = p[1], az = p[2], bx = p[3], by = p[4], bz = p[5];
+            Solid.tube(ax, ay, az, r0 * 0.8f, bx, by, bz, r1 * 0.8f, d0, d1, 0f, 1f, sink);
+            if (r0 > 0.02f) {
+                Solid.knuckle(ax, ay, az, r0, d0, d0 + 0.1f, 0f, 1f, sink);
+            }
+            return;
+        }
         float dx = u1 - u0;
         float dy = v1 - v0;
         float inv = 1f / Math.max(1e-5f, (float) Math.sqrt(dx * dx + dy * dy));
@@ -319,6 +331,18 @@ public final class MembraneWing implements WingModel {
         } else {
             bones(c, side, sink);
         }
+    }
+
+    @Override
+    public void build3d(WingGeometry.Pose pose, WingGeometry.Layer layer, int side, float scale, float thickness,
+                        Part part, WingGeometry.QuadSink sink) {
+        if (part == Part.MAIN) {
+            WingModel.super.build3d(pose, layer, side, scale, thickness, part, sink);
+            return;
+        }
+        Ctx c = ctx(pose, layer, side, scale, 1f);
+        c.solid = true;
+        bones(c, side, sink);
     }
 
     @Override

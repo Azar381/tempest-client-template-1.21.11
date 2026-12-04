@@ -322,6 +322,82 @@ public final class FeatherWing implements WingModel {
         }
     }
 
+    /** Width and ridge height of a solid feather at its four nodes, root to tip. */
+    private static final float[] TAPER = {0.7f, 1.0f, 0.85f, 0.3f};
+
+    /** MAIN: every feather as a blade with a raised shaft (diamond cross-section). BONE: the arm. */
+    @Override
+    public void build3d(WingGeometry.Pose pose, WingGeometry.Layer layer, int side, float scale, float thickness,
+                        Part part, WingGeometry.QuadSink sink) {
+        Ctx c = ctx(pose, layer, side, scale, 1f);
+        if (part == Part.BONE) {
+            armBones(c, sink);
+            return;
+        }
+        float[] n = new float[12];
+        float[] p = new float[12];
+        float[] uv = new float[8];
+        float[][] across = new float[4][2];
+        for (Feather f : feathers) {
+            featherNodes(c, f, n);
+            float s = WingGeometry.smooth(c.open * 1.6f - 0.6f * f.t);
+            float hw = 0.5f * f.wr * f.len * c.size * (0.28f + 0.72f * s + 0.55f * c.over);
+            for (int j = 0; j < 4; j++) {
+                int a = Math.max(0, j - 1);
+                int b = Math.min(3, j + 1);
+                float tx = n[b * 3] - n[a * 3];
+                float ty = n[b * 3 + 1] - n[a * 3 + 1];
+                float inv = 1f / Math.max(1e-5f, (float) Math.sqrt(tx * tx + ty * ty));
+                across[j][0] = -ty * inv * hw * (0.5f + 0.5f * TAPER[j]);
+                across[j][1] = tx * inv * hw * (0.5f + 0.5f * TAPER[j]);
+            }
+            for (int j = 0; j < 3; j++) {
+                float v0 = j / 3f;
+                float v1 = (j + 1) / 3f;
+                // quad: edge/shaft at node j, then at node j+1; two halves, front and back
+                for (int half = -1; half <= 1; half += 2) {
+                    for (int face = -1; face <= 1; face += 2) {
+                        float ridge = face > 0 ? thickness : -thickness * 0.35f;
+                        bladePoint(c, n, across, j, half, 0f, p, 0);
+                        bladePoint(c, n, across, j, 0, ridge * TAPER[j], p, 3);
+                        bladePoint(c, n, across, j + 1, 0, ridge * TAPER[j + 1], p, 6);
+                        bladePoint(c, n, across, j + 1, half, 0f, p, 9);
+                        float edge = half < 0 ? 0f : 1f;
+                        uv[0] = edge; uv[1] = v0;
+                        uv[2] = 0.5f; uv[3] = v0;
+                        uv[4] = 0.5f; uv[5] = v1;
+                        uv[6] = edge; uv[7] = v1;
+                        Solid.face(p, uv, face, sink);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void bladePoint(Ctx c, float[] n, float[][] across, int j, int half, float dz, float[] out, int off) {
+        c.fr.put(n[j * 3] + half * across[j][0], n[j * 3 + 1] + half * across[j][1], n[j * 3 + 2] + dz, out, off);
+    }
+
+    private void armBones(Ctx c, WingGeometry.QuadSink sink) {
+        float b = (float) Math.sqrt(Math.max(0.2f, c.size));
+        float[] t = {0f, c.c1, c.c2, 1f};
+        float[] radius = {0.060f, 0.045f, 0.032f, 0.010f};
+        float[][] at = new float[4][3];
+        float[] uvz = new float[2];
+        for (int j = 0; j < 4; j++) {
+            armPoint(c, Math.min(t[j], 0.9999f), uvz);
+            c.fr.put(uvz[0], uvz[1], 0.012f, at[j], 0);
+        }
+        for (int j = 0; j < 3; j++) {
+            // the feather texture's shaft area is opaque: use that as the bone surface
+            Solid.tube(at[j][0], at[j][1], at[j][2], radius[j] * b, at[j + 1][0], at[j + 1][1], at[j + 1][2],
+                    radius[j + 1] * b, 0.46f, 0.54f, 0.10f, 0.40f, sink);
+            if (j > 0) {
+                Solid.knuckle(at[j][0], at[j][1], at[j][2], radius[j] * b * 1.2f, 0.46f, 0.54f, 0.10f, 0.20f, sink);
+            }
+        }
+    }
+
     @Override
     public void point(WingGeometry.Pose pose, WingGeometry.Layer layer, int side, float scale, float u, float rr,
                       float[] out) {

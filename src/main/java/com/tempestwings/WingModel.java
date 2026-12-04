@@ -24,6 +24,17 @@ public interface WingModel {
                Part part, WingGeometry.QuadSink sink);
 
     /**
+     * The solid version for the 3D Wings module, same animation inputs as {@link #build}. MAIN is the skin or
+     * the feathers, BONE the skeleton. Quads follow the {@link Solid} convention for {@code side}.
+     */
+    default void build3d(WingGeometry.Pose pose, WingGeometry.Layer layer, int side, float scale, float thickness,
+                         Part part, WingGeometry.QuadSink sink) {
+        if (part == Part.MAIN) {
+            build(pose, layer, side, scale, 1f, part, (p, uv, s) -> Solid.slab(p, uv, thickness, sink));
+        }
+    }
+
+    /**
      * A point on the wing surface in model space, for spawning particles. u = 0..1 from the root to
      * the outer edge, r = 0..1 across the wing. Writes x, y, z into out[0..2].
      */

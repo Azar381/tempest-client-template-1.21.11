@@ -43,6 +43,20 @@ public final class WingConfig {
     public static float glow = 1.0f;
     public static WingStyle style = WingStyle.VOID;
 
+    // ---- 3D Wings: solid geometry instead of the flat mesh, switchable on its own ----
+    public static boolean wings3d = false;
+    /** 0.5..2: how thick membrane, feathers and bones are. */
+    public static float wings3dThickness = 1f;
+    /** 0.6..1.2: how far the wings spread. */
+    public static float wings3dSpread = 1f;
+    /** 0..2: strength of the idle and flap motion. */
+    public static float wings3dIdle = 1f;
+
+    /** True if either kind of wings is switched on. */
+    public static boolean anyWings() {
+        return enabled || wings3d;
+    }
+
     // ---- visuals (all cosmetic) ----
     public static boolean motionBlur = true;
     /** 0..1 */
@@ -209,6 +223,10 @@ public final class WingConfig {
         flapSpeed = flt(p, "flapSpeed", 1.0f, MIN_FLAP, MAX_FLAP);
         glow = flt(p, "glow", 1.0f, 0f, 1f);
 
+        wings3d = bool(p, "wings3d", false);
+        wings3dThickness = flt(p, "wings3dThickness", 1f, 0.5f, 2f);
+        wings3dSpread = flt(p, "wings3dSpread", 1f, 0.6f, 1.2f);
+        wings3dIdle = flt(p, "wings3dIdle", 1f, 0f, 2f);
         motionBlur = bool(p, "motionBlur", true);
         blurStrength = flt(p, "blurStrength", 0.4f, 0f, 1f);
         blurQuality = num(p, "blurQuality", 1, 0, 2);
@@ -292,6 +310,10 @@ public final class WingConfig {
         flapSpeed = 1f;
         glow = 1f;
         style = WingStyle.VOID;
+        wings3d = false;
+        wings3dThickness = 1f;
+        wings3dSpread = 1f;
+        wings3dIdle = 1f;
         motionBlur = true;
         blurStrength = 0.4f;
         blurQuality = 1;
@@ -397,6 +419,10 @@ public final class WingConfig {
         p.setProperty("scale", Float.toString(scale));
         p.setProperty("flapSpeed", Float.toString(flapSpeed));
         p.setProperty("glow", Float.toString(glow));
+        p.setProperty("wings3d", Boolean.toString(wings3d));
+        p.setProperty("wings3dThickness", Float.toString(wings3dThickness));
+        p.setProperty("wings3dSpread", Float.toString(wings3dSpread));
+        p.setProperty("wings3dIdle", Float.toString(wings3dIdle));
         p.setProperty("motionBlur", Boolean.toString(motionBlur));
         p.setProperty("blurStrength", Float.toString(blurStrength));
         p.setProperty("blurQuality", Integer.toString(blurQuality));

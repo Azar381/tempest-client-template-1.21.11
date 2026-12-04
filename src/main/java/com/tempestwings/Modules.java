@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import net.minecraft.client.MinecraftClient;
+
 /** Every on/off module, grouped by category. The Home page lists these and counts them. */
 public final class Modules {
     private Modules() {}
@@ -16,6 +18,7 @@ public final class Modules {
 
     static {
         add("Wings", "Wings", () -> WingConfig.enabled, v -> WingConfig.enabled = v);
+        add("3D Wings", "Wings", () -> WingConfig.wings3d, Modules::set3dWings);
         add("Hit effect", "Combat", () -> WingConfig.hitFx, v -> WingConfig.hitFx = v);
         add("Kill effect", "Combat", () -> WingConfig.killFx, v -> WingConfig.killFx = v);
         add("Jump circle", "Movement", () -> WingConfig.jumpFx, v -> WingConfig.jumpFx = v);
@@ -27,6 +30,14 @@ public final class Modules {
         for (int i = 0; i < HudOverlay.NAMES.length; i++) {
             int n = i;
             add("HUD: " + HudOverlay.NAMES[i], "HUD", () -> WingConfig.hudOn[n], v -> WingConfig.hudOn[n] = v);
+        }
+    }
+
+    /** Switching 3D Wings on also summons the wings, so there is something to see. */
+    public static void set3dWings(boolean on) {
+        WingConfig.wings3d = on;
+        if (on && !WingConfig.wingsActive) {
+            TempestWingsClient.setWings(MinecraftClient.getInstance(), true);
         }
     }
 

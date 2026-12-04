@@ -25,6 +25,11 @@ jobs:
         run: |
           javac -d /tmp/pf src/main/java/com/tempestwings/PathFinder.java tools/ci/PathFinderCheck.java
           java -ea -cp /tmp/pf PathFinderCheck
+      - name: 3D wing geometry self-check
+        run: |
+          J=src/main/java/com/tempestwings
+          javac -d /tmp/w3 $J/{Solid,WingGeometry,WingModel,WingModels,WingFrame,MembraneWing,FeatherWing,StripWing}.java tools/ci/Wings3dCheck.java
+          java -ea -cp /tmp/w3 Wings3dCheck
       - name: Build
         shell: bash
         run: |

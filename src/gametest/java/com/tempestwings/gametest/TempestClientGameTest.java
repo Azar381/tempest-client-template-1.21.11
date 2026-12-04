@@ -8,6 +8,7 @@ import com.tempestwings.PracticeBot;
 import com.tempestwings.TempestParticles;
 import com.tempestwings.TempestWingsClient;
 import com.tempestwings.WingConfig;
+import com.tempestwings.WingStyle;
 import com.tempestwings.WingsScreen;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -38,6 +39,19 @@ public class TempestClientGameTest implements FabricClientGameTest {
             });
             context.waitTicks(100);
             context.takeScreenshot("03-wings");
+
+            // 3D Wings, feathered and membrane style, then back to the flat ones
+            context.runOnClient(mc -> WingConfig.wings3d = true);
+            context.waitTicks(30);
+            context.takeScreenshot("03b-wings3d-feather");
+            context.runOnClient(mc -> WingConfig.style = WingStyle.DRAGON);
+            context.waitTicks(30);
+            context.takeScreenshot("03c-wings3d-membrane");
+            context.runOnClient(mc -> {
+                WingConfig.style = WingStyle.VOID;
+                WingConfig.wings3d = false;
+            });
+            context.waitTicks(10);
 
             // with Sodium Extra installed, switch its particles off: Tempest's own must still be there
             context.runOnClient(mc -> sodiumExtraParticlesOff());

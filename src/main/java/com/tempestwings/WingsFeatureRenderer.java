@@ -13,6 +13,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.Identifier;
 
 /**
  * Draws the big animated wings, the reveal aura and the rune circle on your own character after the
@@ -31,7 +32,7 @@ public class WingsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderStat
     @Override
     public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
                        PlayerEntityRenderState state, float limbAngle, float limbDistance) {
-        if (!WingConfig.enabled || state.invisible) {
+        if (!WingConfig.anyWings() || state.invisible) {
             return;
         }
 
@@ -83,6 +84,14 @@ public class WingsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderStat
         if (showWings) {
             WingGeometry.Pose pose = anim.pose();
             int alpha = Math.round(255f * Math.min(1f, anim.open * 2f));
+            boolean solid = WingConfig.wings3d;
+            if (solid) {
+                pose = new WingGeometry.Pose(pose.open() * WingConfig.wings3dSpread, pose.glide(), pose.phase(),
+                        pose.amp() * WingConfig.wings3dIdle, pose.emerge(), pose.dihedral() * WingConfig.wings3dIdle);
+                // solid parts have depth: move them clear of the back, and further over a chestplate
+                matrices.push();
+                matrices.translate(0f, 0f, !elytra && chest != null && !chest.isEmpty() ? 0.11f : 0.05f);
+            }
             // the smaller lower pair goes first so the main pair is drawn over it
             if (WingConfig.secondPair && style.lowerScale > 0f) {
                 drawPair(queue, matrices, style, model, WingGeometry.Layer.lower(style.lowerScale), pose, scale,
@@ -90,6 +99,9 @@ public class WingsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderStat
             }
             drawPair(queue, matrices, style, model, WingGeometry.Layer.MAIN, pose, scale,
                     (alpha << 24) | 0xFFFFFF, anim.phase);
+            if (solid) {
+                matrices.pop();
+            }
         }
 
         // rune circle on the ground while standing still
@@ -110,11 +122,17 @@ public class WingsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderStat
     private static void drawPair(OrderedRenderCommandQueue queue, MatrixStack matrices, WingStyle style,
                                  WingModel model, WingGeometry.Layer layer, WingGeometry.Pose pose,
                                  float scale, int argb, float phase) {
-        drawPart(queue, matrices, RenderLayers.entityTranslucentEmissive(style.wingTexture), model,
-                WingModel.Part.MAIN, layer, pose, scale, 1.0f, argb);
-        if (model.hasBones()) {
-            drawPart(queue, matrices, RenderLayers.entityTranslucentEmissive(style.armTexture), model,
-                    WingModel.Part.BONE, layer, pose, scale, 1.0f, argb);
+        if (WingConfig.wings3d) {
+            drawSolid(queue, matrices, style.wingTexture, model, WingModel.Part.MAIN, layer, pose, scale, argb);
+            drawSolid(queue, matrices, model.hasBones() ? style.armTexture : style.wingTexture, model,
+                    WingModel.Part.BONE, layer, pose, scale, argb);
+        } else {
+            drawPart(queue, matrices, RenderLayers.entityTranslucentEmissive(style.wingTexture), model,
+                    WingModel.Part.MAIN, layer, pose, scale, 1.0f, argb);
+            if (model.hasBones()) {
+                drawPart(queue, matrices, RenderLayers.entityTranslucentEmissive(style.armTexture), model,
+                        WingModel.Part.BONE, layer, pose, scale, 1.0f, argb);
+            }
         }
 
         float glow = WingConfig.glow;
@@ -127,6 +145,45 @@ public class WingsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderStat
             int haloColor = (haloAlpha << 24) | (argb & 0xFFFFFF);
             drawPart(queue, matrices, RenderLayers.eyes(style.wingTexture), model, WingModel.Part.MAIN, layer, pose,
                     scale, 1.10f, haloColor);
+        }
+    }
+
+    /**
+     * Solid geometry: depth-writing translucent layer (sorted by the game) with real surface normals, so the
+     * game's own entity lighting shades the faces.
+     */
+    private static void drawSolid(OrderedRenderCommandQueue queue, MatrixStack matrices, Identifier texture,
+                                  WingModel model, WingModel.Part part, WingGeometry.Layer layer,
+                                  WingGeometry.Pose pose, float scale, int argb) {
+        float thickness = 0.035f * WingConfig.wings3dThickness * scale * layer.scaleMul();
+        queue.submitCustom(matrices, RenderLayers.entityTranslucent(texture), (entry, vc) -> {
+            WingGeometry.QuadSink sink = (p, uv, side) -> emitSolid(vc, entry, p, uv, side, argb);
+            model.build3d(pose, layer, -1, scale, thickness, part, sink);
+            model.build3d(pose, layer, 1, scale, thickness, part, sink);
+        });
+    }
+
+    private static void emitSolid(VertexConsumer vc, MatrixStack.Entry entry, float[] p, float[] uv, int side,
+                                  int argb) {
+        float ax = p[6] - p[0], ay = p[7] - p[1], az = p[8] - p[2];
+        float bx = p[9] - p[3], by = p[10] - p[4], bz = p[11] - p[5];
+        float nx = (ay * bz - az * by) * side;
+        float ny = (az * bx - ax * bz) * side;
+        float nz = (ax * by - ay * bx) * side;
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-9f) {
+            return;
+        }
+        nx /= len;
+        ny /= len;
+        nz /= len;
+        for (int i = 0; i < 4; i++) {
+            vc.vertex(entry, p[i * 3], p[i * 3 + 1], p[i * 3 + 2])
+                    .color(argb)
+                    .texture(uv[i * 2], uv[i * 2 + 1])
+                    .overlay(OverlayTexture.DEFAULT_UV)
+                    .light(FULL_BRIGHT)
+                    .normal(entry, nx, ny, nz);
         }
     }
 

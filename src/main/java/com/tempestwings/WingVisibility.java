@@ -23,12 +23,12 @@ public final class WingVisibility {
 
     /** The wings are supposed to be out right now. */
     public static boolean wanted(int entityId) {
-        return WingConfig.enabled && isLocal(entityId) && (WingConfig.wingsActive || previewing(entityId));
+        return WingConfig.anyWings() && isLocal(entityId) && (WingConfig.wingsActive || previewing(entityId));
     }
 
     /** Wings are out, or still unfurling / folding / glowing - the vanilla elytra stays hidden meanwhile. */
     public static boolean showing(int entityId) {
-        if (!WingConfig.enabled || !isLocal(entityId)) {
+        if (!WingConfig.anyWings() || !isLocal(entityId)) {
             return false;
         }
         if (wanted(entityId)) {

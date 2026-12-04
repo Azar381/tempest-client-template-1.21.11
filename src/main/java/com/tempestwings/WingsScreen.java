@@ -492,6 +492,15 @@ public class WingsScreen extends Screen {
                 () -> WingConfig.scale, v -> WingConfig.scale = v, WingsScreen::times));
         wings.add(new Slider("Flap speed", WingConfig.MIN_FLAP, WingConfig.MAX_FLAP, 0.05f,
                 () -> WingConfig.flapSpeed, v -> WingConfig.flapSpeed = v, WingsScreen::times));
+        wings.add(new Header("3D Wings"));
+        wings.add(new Toggle("3D Wings", () -> WingConfig.wings3d, Modules::set3dWings));
+        wings.add(new Slider("3D thickness", 0.5f, 2f, 0.1f, () -> WingConfig.wings3dThickness,
+                v -> WingConfig.wings3dThickness = v, WingsScreen::times));
+        wings.add(new Slider("3D spread", 0.6f, 1.2f, 0.05f, () -> WingConfig.wings3dSpread,
+                v -> WingConfig.wings3dSpread = v, WingsScreen::pct));
+        wings.add(new Slider("3D motion", 0f, 2f, 0.1f, () -> WingConfig.wings3dIdle,
+                v -> WingConfig.wings3dIdle = v, WingsScreen::times));
+        wings.add(new Note("Solid feathers, membrane and bones. Style, size and flap speed apply to both kinds."));
         wings.add(new Header("Style"));
         for (int i = 0; i < WingStyle.values().length; i += 3) {
             wings.add(new StyleRow(i));
@@ -512,7 +521,7 @@ public class WingsScreen extends Screen {
         fx.add(new Toggle("Reveal animation", () -> WingConfig.reveal, v -> WingConfig.reveal = v));
         fx.add(new Toggle("Needs an elytra", () -> WingConfig.requireElytra, v -> WingConfig.requireElytra = v));
         fx.add(new Toggle("Preview while menu is open", () -> WingConfig.previewInMenu, v -> WingConfig.previewInMenu = v));
-        fx.add(new Toggle("Wings feature enabled", () -> WingConfig.enabled, v -> WingConfig.enabled = v));
+        fx.add(new Toggle("Flat wings", () -> WingConfig.enabled, v -> WingConfig.enabled = v));
         pages.put(Page.EFFECTS, fx);
 
         List<Row> vis = new ArrayList<>();
