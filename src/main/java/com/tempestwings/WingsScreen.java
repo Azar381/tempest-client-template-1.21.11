@@ -422,8 +422,7 @@ public class WingsScreen extends Screen {
         move.add(new Choice("Drift color", () -> List.of(VisualFx.COLORS), () -> WingConfig.driftColor, i -> WingConfig.driftColor = i));
         move.add(new Slider("Drift density", 1f, 8f, 1f, () -> WingConfig.driftAmount,
                 v -> WingConfig.driftAmount = Math.round(v), v -> Integer.toString(Math.round(v))));
-        move.add(new Note("Jump circle is a ring of dust that spreads out when you jump. Drift floats dust around you."));
-        move.add(new Note("Both are plain particles: there are no 3D shapes."));
+        move.add(new Note("Jump circle is a ring that spreads out where you jump. Drift floats motes around you."));
         pages.put(Page.MOVEMENT, move);
 
         List<Row> player = new ArrayList<>();
@@ -487,6 +486,9 @@ public class WingsScreen extends Screen {
         fx.add(new Header("Glow and particles"));
         fx.add(new Slider("Glow", 0f, 1f, 0.05f, () -> WingConfig.glow, v -> WingConfig.glow = v, WingsScreen::pct));
         fx.add(new Toggle("Particles", () -> WingConfig.particles, v -> WingConfig.particles = v));
+        fx.add(new Slider("Particle amount", 25f, 200f, 25f, () -> WingConfig.particleAmount,
+                v -> WingConfig.particleAmount = Math.round(v), v -> Math.round(v) + "%"));
+        fx.add(new Note("Particle amount also scales the combat and movement effects. Other mods' particle settings do not hide them."));
         fx.add(new Toggle("Rune circle", () -> WingConfig.ring, v -> WingConfig.ring = v));
         fx.add(new Toggle("Second wing pair", () -> WingConfig.secondPair, v -> WingConfig.secondPair = v));
         fx.add(new Toggle("Sounds", () -> WingConfig.sounds, v -> WingConfig.sounds = v));

@@ -21,6 +21,10 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - uses: gradle/actions/wrapper-validation@v6
+      - name: Pathfinder self-check
+        run: |
+          javac -d /tmp/pf src/main/java/com/tempestwings/PathFinder.java tools/ci/PathFinderCheck.java
+          java -ea -cp /tmp/pf PathFinderCheck
       - name: Build
         shell: bash
         run: |
@@ -65,7 +69,9 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
       - name: Resolve Sodium versions
         if: matrix.mods == 'sodium-extra'
-        run: bash tools/ci/sodium_versions.sh
+        run: |
+          bash tools/ci/sodium_versions.sh
+          bash tools/ci/sodium_dump.sh
       - name: Run client game test
         shell: bash
         run: |

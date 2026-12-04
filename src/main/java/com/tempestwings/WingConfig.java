@@ -24,6 +24,8 @@ public final class WingConfig {
     // ---- wings ----
     public static boolean enabled = true;
     public static boolean particles = true;
+    /** Percent of the normal number of Tempest particles (25..200). */
+    public static int particleAmount = 100;
     public static boolean ring = true;
     /** Draw the smaller lower pair for styles that have one. */
     public static boolean secondPair = true;
@@ -186,6 +188,7 @@ public final class WingConfig {
         }
         enabled = bool(p, "enabled", true);
         particles = bool(p, "particles", true);
+        particleAmount = num(p, "particleAmount", 100, 25, 200);
         ring = bool(p, "ring", true);
         secondPair = bool(p, "secondPair", true);
         requireElytra = bool(p, "requireElytra", false);
@@ -263,6 +266,7 @@ public final class WingConfig {
     public static void reset() {
         enabled = true;
         particles = true;
+        particleAmount = 100;
         ring = true;
         secondPair = true;
         requireElytra = false;
@@ -361,6 +365,7 @@ public final class WingConfig {
         Properties p = new Properties();
         p.setProperty("enabled", Boolean.toString(enabled));
         p.setProperty("particles", Boolean.toString(particles));
+        p.setProperty("particleAmount", Integer.toString(particleAmount));
         p.setProperty("ring", Boolean.toString(ring));
         p.setProperty("secondPair", Boolean.toString(secondPair));
         p.setProperty("requireElytra", Boolean.toString(requireElytra));

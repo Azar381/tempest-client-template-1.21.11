@@ -1,6 +1,8 @@
 package com.tempestwings.gametest;
 
+import com.tempestwings.TempestParticles;
 import com.tempestwings.TempestWingsClient;
+import com.tempestwings.WingConfig;
 import com.tempestwings.WingsScreen;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -28,6 +30,23 @@ public class TempestClientGameTest implements FabricClientGameTest {
             });
             context.waitTicks(100);
             context.takeScreenshot("03-wings");
+
+            context.runOnClient(mc -> {
+                mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+                WingConfig.driftFx = true;
+                WingConfig.driftAmount = 8;
+                WingConfig.jumpFx = true;
+                TempestParticles.shockwave(mc.player.getX(), mc.player.getY() + 0.05, mc.player.getZ(), 0xE3263A, 2f);
+            });
+            context.waitTicks(6);
+            check(context.computeOnClient(mc -> TempestParticles.count()) > 20, "Tempest particles were not spawned");
+            context.takeScreenshot("04-particles");
+        }
+    }
+
+    private static void check(boolean ok, String message) {
+        if (!ok) {
+            throw new AssertionError(message);
         }
     }
 }

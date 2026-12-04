@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
@@ -124,6 +125,7 @@ public class TempestWingsClient implements ClientModInitializer {
                 }
             }
             WingParticles.tick(client);
+            TempestParticles.tick(client);
             MotionBlurHud.tick(client);
             HudOverlay.tick(client);
             CinematicCamera.tick(client);
@@ -135,6 +137,7 @@ public class TempestWingsClient implements ClientModInitializer {
 
         // the motion-blur streaks are drawn as the last HUD layer
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "motion_blur"), (context, tickCounter) -> MotionBlurHud.render(context));
+        WorldRenderEvents.END_MAIN.register(TempestParticles::render);
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "info_boxes"), (context, tickCounter) -> HudOverlay.render(context));
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (context, tickCounter) -> {
             if (CrosshairHud.active()) {

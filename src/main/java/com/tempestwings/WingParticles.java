@@ -6,8 +6,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
@@ -71,10 +69,10 @@ public final class WingParticles {
             double cy = player.getY() + 1.05;
             double cz = player.getZ() + backZ * 0.25;
             if ((events & WingAnimator.EV_BURST) != 0) {
-                burst(world, rng, style, cx, cy, cz, rightX, rightZ, backX, backZ);
+                burst(rng, style, cx, cy, cz, rightX, rightZ, backX, backZ);
             }
             if (s.stage == WingAnimator.STAGE_CHARGE) {
-                gather(world, rng, style, cx, cy, cz);
+                gather(rng, style, cx, cy, cz);
             }
 
             if (s.open < 0.45f) {
@@ -89,10 +87,10 @@ public final class WingParticles {
             float boost = s.revealing() ? 3f : 1f;
 
             for (int side = -1; side <= 1; side += 2) {
-                spawn(world, rng, player, style, style.particle, style.particleChance * open * boost * (1f + g * 0.6f),
+                spawn(rng, player, style, style.particle, style.particleColor, style.particleChance * open * boost * (1f + g * 0.6f),
                         pose, scale, g, side, lower, rightX, rightZ, backX, backZ, m);
                 if (style.particle2 != null) {
-                    spawn(world, rng, player, style, style.particle2, style.particleChance2 * open * boost,
+                    spawn(rng, player, style, style.particle2, style.particle2Color, style.particleChance2 * open * boost,
                             pose, scale, g, side, lower, rightX, rightZ, backX, backZ, m);
                 }
             }
@@ -105,50 +103,63 @@ public final class WingParticles {
                 volume, pitch, true);
     }
 
+    private static float sizeOf(TempestParticles.Sprite sprite) {
+        return switch (sprite) {
+            case SMOKE -> 0.34f;
+            case GLOW -> 0.30f;
+            case FEATHER, SNOW -> 0.17f;
+            case SPARK, FLAME -> 0.19f;
+            default -> 0.13f;
+        };
+    }
+
+    private static float gravityOf(TempestParticles.Sprite sprite) {
+        return switch (sprite) {
+            case FEATHER, SNOW, PETAL -> 0.0025f;
+            case FLAME, SMOKE -> -0.0015f;
+            default -> 0f;
+        };
+    }
+
     /** Energy streaming into the back while the wings charge. */
-    private static void gather(ClientWorld world, ThreadLocalRandom rng, WingStyle style,
-                               double cx, double cy, double cz) {
-        for (int i = 0; i < 3; i++) {
+    private static void gather(ThreadLocalRandom rng, WingStyle style, double cx, double cy, double cz) {
+        for (int i = 0; i < TempestParticles.scaled(3); i++) {
             double a = rng.nextDouble() * Math.PI * 2;
             double b = Math.acos(2 * rng.nextDouble() - 1);
             double r = 1.6 + rng.nextDouble() * 1.2;
             double ox = Math.sin(b) * Math.cos(a) * r;
             double oy = Math.cos(b) * r;
             double oz = Math.sin(b) * Math.sin(a) * r;
-            ParticleEffect effect = i == 0 ? ParticleTypes.END_ROD : style.particle;
-            double k = 0.045;
-            world.addParticleClient(effect, cx + ox, cy + oy, cz + oz, -ox * k, -oy * k, -oz * k);
+            // no drag, and a speed that covers the distance in the particle's lifetime
+            TempestParticles.spawn(i == 0 ? TempestParticles.Sprite.SPARK : TempestParticles.Sprite.MOTE,
+                    cx + ox, cy + oy, cz + oz, -ox / 14, -oy / 14, -oz / 14, style.accent, 0.16f, 14, 0f, 1f);
         }
     }
 
-    /** The shockwave when the wings shoot out: a ring of particles flung outwards in the plane of the back. */
-    private static void burst(ClientWorld world, ThreadLocalRandom rng, WingStyle style,
-                              double cx, double cy, double cz,
+    /** The shockwave when the wings shoot out: a ring flung outwards in the plane of the back. */
+    private static void burst(ThreadLocalRandom rng, WingStyle style, double cx, double cy, double cz,
                               double rightX, double rightZ, double backX, double backZ) {
-        world.addParticleClient(ParticleTypes.GUST, cx, cy, cz, 0, 0, 0);
-        for (int i = 0; i < 48; i++) {
+        TempestParticles.spawn(TempestParticles.Sprite.GLOW, cx, cy, cz, 0, 0, 0, style.accent, 2.6f, 9, 0f, 1f);
+        for (int i = 0; i < TempestParticles.scaled(56); i++) {
             double a = rng.nextDouble() * Math.PI * 2;
             double speed = 0.18 + rng.nextDouble() * 0.38;
             double side = Math.cos(a) * speed;
             double up = Math.sin(a) * speed * 0.8;
             double vx = rightX * side + backX * (0.05 + rng.nextDouble() * 0.08);
             double vz = rightZ * side + backZ * (0.05 + rng.nextDouble() * 0.08);
-            ParticleEffect effect;
-            switch (i % 4) {
-                case 0 -> effect = style.particle;
-                case 1 -> effect = ParticleTypes.END_ROD;
-                case 2 -> effect = ParticleTypes.CLOUD;
-                default -> effect = style.particle2 != null ? style.particle2 : ParticleTypes.POOF;
-            }
-            world.addParticleClient(effect, cx, cy, cz, vx, up, vz);
+            boolean second = i % 4 == 3 && style.particle2 != null;
+            TempestParticles.Sprite sprite = second ? style.particle2
+                    : i % 4 == 1 ? TempestParticles.Sprite.SPARK : style.particle;
+            int color = second ? style.particle2Color : style.particleColor;
+            TempestParticles.spawn(sprite, cx, cy, cz, vx, up, vz, color, sizeOf(sprite) * 1.3f, 22, 0f, 0.86f);
         }
     }
 
-    private static void spawn(ClientWorld world, ThreadLocalRandom rng, AbstractClientPlayerEntity player,
-                              WingStyle style, ParticleEffect effect, float chance, WingGeometry.Pose pose,
+    private static void spawn(ThreadLocalRandom rng, AbstractClientPlayerEntity player, WingStyle style,
+                              TempestParticles.Sprite sprite, int color, float chance, WingGeometry.Pose pose,
                               float scale, float g, int side, boolean lower, double rightX, double rightZ,
                               double backX, double backZ, float[] m) {
-        if (chance <= 0f || rng.nextFloat() > chance) {
+        if (chance <= 0f || rng.nextFloat() > chance * WingConfig.particleAmount / 100f) {
             return;
         }
         WingGeometry.Layer layer = lower && rng.nextFloat() < 0.3f
@@ -165,7 +176,7 @@ public final class WingParticles {
         double x = player.getX() + rightX * m[0] + backX * back + (rng.nextDouble() - 0.5) * 0.15;
         double y = player.getY() + up + (rng.nextDouble() - 0.5) * 0.15;
         double z = player.getZ() + rightZ * m[0] + backZ * back + (rng.nextDouble() - 0.5) * 0.15;
-        world.addParticleClient(effect, x, y, z,
-                (rng.nextDouble() - 0.5) * 0.02, 0.01 + rng.nextDouble() * 0.02, (rng.nextDouble() - 0.5) * 0.02);
+        TempestParticles.spawn(sprite, x, y, z, (rng.nextDouble() - 0.5) * 0.02, 0.008 + rng.nextDouble() * 0.018,
+                (rng.nextDouble() - 0.5) * 0.02, color, sizeOf(sprite), 24, gravityOf(sprite), 0.96f);
     }
 }
